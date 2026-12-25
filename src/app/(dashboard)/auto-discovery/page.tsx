@@ -1168,6 +1168,7 @@ export default function AutoDiscoveryPage() {
                 <th>SEO Score</th>
                 <th>Est. DA</th>
                 <th>Search Rank</th>
+                <th>Est. Traffic</th>
                 <th>Opportunity</th>
                 <th>Action</th>
               </tr>
@@ -1215,6 +1216,9 @@ export default function AutoDiscoveryPage() {
                       {site.est_da !== null ? site.est_da : "Pending"}
                     </td>
                     <td className="text-[12px] text-slate-600">{site.search_rank}</td>
+                    <td className="text-[12px] font-semibold text-emerald-700">
+                      {site.est_traffic ?? "—"}
+                    </td>
                     <td>
                       {site.opportunity_score !== null ? (
                         <span className="badge badge-amber">{site.opportunity_score} / 100</span>

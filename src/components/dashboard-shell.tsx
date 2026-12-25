@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   BarChart2,
+  Bot,
   Database,
   FileText,
   Globe,
@@ -31,6 +32,7 @@ const intelligenceNav = [
   { href: "/reports", label: "Reports", icon: FileText },
   { href: "/competitors", label: "Competitors", icon: BarChart2 },
   { href: "/auto-discovery", label: "Auto Discovery 24/7", icon: Sparkles },
+  { href: "/agent", label: "AI Idea Agent", icon: Bot },
   { href: "/monitoring", label: "System Monitor", icon: ShieldAlert },
 ];
 
@@ -52,6 +54,7 @@ function getBreadcrumbLabel(pathname: string): string {
   if (pathname === "/competitors") return "Competitors";
   if (pathname === "/competitors/compare") return "Competitor comparison";
   if (pathname === "/auto-discovery") return "Auto Discovery 24/7";
+  if (pathname === "/agent") return "AI Idea Agent";
   if (pathname === "/monitoring") return "System Monitor";
   return "Overview";
 }
@@ -64,6 +67,7 @@ function isNavActive(href: string, pathname: string): boolean {
   if (href === "/reports") return pathname === "/reports" || pathname.startsWith("/reports/");
   if (href === "/competitors") return pathname === "/competitors" || pathname.startsWith("/competitors/");
   if (href === "/auto-discovery") return pathname === "/auto-discovery";
+  if (href === "/agent") return pathname === "/agent";
   if (href === "/monitoring") return pathname === "/monitoring";
   return pathname === href;
 }

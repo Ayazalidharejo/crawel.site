@@ -33,24 +33,11 @@ export function LiveSpiderVisualizer({
   const [wsStatus, setWsStatus] = useState<string>("Connecting to live Chromium browser…");
   const wsRef = useRef<WebSocket | null>(null);
 
-  // Only switch WebSocket when domain changes or auto-cycle every 22s to the next crawled subpage
+  // Reset to root homepage when domain changes (no fixed timer — only advances when page_complete arrives!)
   useEffect(() => {
     setPageIdx(0);
     setLockedUrl(`https://${domain}/`);
   }, [domain]);
-
-  useEffect(() => {
-    if (pageList.length <= 1) return;
-    const timer = setInterval(() => {
-      setPageIdx((prev) => {
-        const next = (prev + 1) % pageList.length;
-        setLockedUrl(pageList[next] || `https://${domain}/`);
-        return next;
-      });
-    }, 22000);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [domain, pageList.length]);
 
   const currentUrl = lockedUrl;
 
@@ -73,6 +60,15 @@ export function LiveSpiderVisualizer({
               ? `READING: ${msg.touched}`
               : "LIVE CHROMIUM · REAL DOM SPIDER"
           );
+        } else if (msg.type === "page_complete") {
+          setWsStatus("Page read complete — moving to next page…");
+          if (pageList.length > 1) {
+            setPageIdx((prev) => {
+              const next = (prev + 1) % pageList.length;
+              setLockedUrl(pageList[next] || `https://${domain}/`);
+              return next;
+            });
+          }
         } else if (msg.type === "status" && msg.message) {
           setWsStatus(msg.message);
         } else if (msg.type === "error" && msg.message) {

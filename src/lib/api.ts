@@ -277,6 +277,7 @@ export const endpoints = {
         seo_score: number | null;
         est_da: number | null;
         search_rank: string;
+        est_traffic?: string;
         opportunity_score: number | null;
         recent_pages?: string[];
         live_snippets?: string[];
@@ -356,4 +357,36 @@ export const endpoints = {
       } | null;
       trending_now: string[];
     }>(`/auto-discovery/keyword-demand${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  agentHistory: () =>
+    api.get<{
+      history: {
+        role: "user" | "assistant";
+        content: string;
+        tools_used?: string[];
+        timestamp?: string;
+      }[];
+      overnight?: {
+        enabled: boolean;
+        interval_hours: number;
+        next_run_at: string | null;
+      };
+    }>("/agent/history"),
+  agentOvernight: (enabled: boolean, interval_hours = 6) =>
+    api.post<{
+      enabled: boolean;
+      interval_hours: number;
+      next_run_at: string | null;
+    }>("/agent/overnight", { enabled, interval_hours }),
+  agentChat: (message: string) =>
+    api.post<{
+      reply: string;
+      tools_used: string[];
+      history: {
+        role: "user" | "assistant";
+        content: string;
+        tools_used?: string[];
+        timestamp?: string;
+      }[];
+    }>("/agent/chat", { message }),
+  agentClear: () => api.post<{ cleared: boolean }>("/agent/clear"),
 };
