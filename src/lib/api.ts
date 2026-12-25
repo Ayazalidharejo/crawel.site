@@ -10,11 +10,20 @@ import type {
 } from "@/lib/types";
 
 const DEFAULT_LOCAL_API_BASE = "http://127.0.0.1:5005/api/v1";
+const DEFAULT_LIVE_API_BASE = "https://srv1085013.tail8f9428.ts.net/api/v1";
 
 function normalizeApiBaseUrl(raw?: string): string {
   const cleaned = (raw ?? "").trim().replace(/\/+$/, "");
-  if (!cleaned) return DEFAULT_LOCAL_API_BASE;
-  return cleaned.endsWith("/api/v1") ? cleaned : `${cleaned}/api/v1`;
+  if (cleaned) {
+    return cleaned.endsWith("/api/v1") ? cleaned : `${cleaned}/api/v1`;
+  }
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return DEFAULT_LIVE_API_BASE;
+    }
+  }
+  return DEFAULT_LOCAL_API_BASE;
 }
 
 export const API_BASE_URL = normalizeApiBaseUrl(
@@ -22,14 +31,13 @@ export const API_BASE_URL = normalizeApiBaseUrl(
 );
 
 export function getApiBaseUrl(): string {
-  return API_BASE_URL;
+  return normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
 }
 
 export function getLiveCrawlerWsUrl(targetUrl: string): string {
-  const wsBase = API_BASE_URL.replace(/^https:\/\//i, "wss://").replace(
-    /^http:\/\//i,
-    "ws://"
-  );
+  const wsBase = getApiBaseUrl()
+    .replace(/^https:\/\//i, "wss://")
+    .replace(/^http:\/\//i, "ws://");
   return `${wsBase}/ws/live-crawler?url=${encodeURIComponent(targetUrl)}`;
 }
 
@@ -52,7 +60,7 @@ function isWriteMethod(method: string): boolean {
 async function readCsrfToken(): Promise<string> {
   if (csrfToken) return csrfToken;
 
-  const response = await fetch(`${API_BASE_URL}/auth/csrf`, {
+  const response = await fetch(`${getApiBaseUrl()}/auth/csrf`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -107,7 +115,7 @@ async function request<T>(
     headers.set("X-CSRF-Token", await readCsrfToken());
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
     headers,
     credentials: "include",
