@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
+import { getLiveCrawlerWsUrl } from "@/lib/api";
 
 interface LiveSpiderVisualizerProps {
   domain: string;
@@ -54,11 +55,7 @@ export function LiveSpiderVisualizer({
   const currentUrl = lockedUrl;
 
   useEffect(() => {
-    const apiBase = (
-      process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
-    ).replace(/\/+$/, "");
-    const wsBase = apiBase.replace(/^http/, "ws");
-    const wsUrl = `${wsBase}/api/v1/ws/live-crawler?url=${encodeURIComponent(currentUrl)}`;
+    const wsUrl = getLiveCrawlerWsUrl(currentUrl);
 
     setFrameSrc(null);
     setWsStatus(`Opening ${currentUrl} in live Chromium…`);

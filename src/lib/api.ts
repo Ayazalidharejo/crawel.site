@@ -9,10 +9,29 @@ import type {
   Website,
 } from "@/lib/types";
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "");
-const API_PREFIX = "/api/v1";
+const DEFAULT_LOCAL_API_BASE = "http://127.0.0.1:5005/api/v1";
+
+function normalizeApiBaseUrl(raw?: string): string {
+  const cleaned = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!cleaned) return DEFAULT_LOCAL_API_BASE;
+  return cleaned.endsWith("/api/v1") ? cleaned : `${cleaned}/api/v1`;
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL
+);
+
+export function getApiBaseUrl(): string {
+  return API_BASE_URL;
+}
+
+export function getLiveCrawlerWsUrl(targetUrl: string): string {
+  const wsBase = API_BASE_URL.replace(/^https:\/\//i, "wss://").replace(
+    /^http:\/\//i,
+    "ws://"
+  );
+  return `${wsBase}/ws/live-crawler?url=${encodeURIComponent(targetUrl)}`;
+}
 
 let csrfToken: string | null = null;
 
@@ -33,7 +52,7 @@ function isWriteMethod(method: string): boolean {
 async function readCsrfToken(): Promise<string> {
   if (csrfToken) return csrfToken;
 
-  const response = await fetch(`${API_BASE_URL}${API_PREFIX}/auth/csrf`, {
+  const response = await fetch(`${API_BASE_URL}/auth/csrf`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -88,7 +107,7 @@ async function request<T>(
     headers.set("X-CSRF-Token", await readCsrfToken());
   }
 
-  const response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers,
     credentials: "include",

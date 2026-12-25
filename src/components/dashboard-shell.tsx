@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ApiError, clearCsrfToken, endpoints } from "@/lib/api";
+import { API_BASE_URL, ApiError, clearCsrfToken, endpoints } from "@/lib/api";
 
 const workspaceNav = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid },
@@ -117,7 +117,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <p className="mt-2 text-xs text-slate-500">{userQuery.error.message}</p>
           <p className="mt-1 text-xs text-slate-400">
             Make sure the FastAPI backend is running on{" "}
-            <code>{process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"}</code>.
+            <code>{API_BASE_URL}</code>.
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <button
