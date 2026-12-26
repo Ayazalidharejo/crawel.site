@@ -60,6 +60,8 @@ export default function AutoDiscoveryPage() {
     target_audience: string;
   } | null>(null);
   const [masterLoading, setMasterLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [masterIdea, setMasterIdea] = useState<{
     sites_analyzed: number;
     idea_name: string;
@@ -1113,7 +1115,10 @@ export default function AutoDiscoveryPage() {
                 className="input w-48 py-1.5 pl-8 text-xs"
                 placeholder="Search domain or tech…"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
 
@@ -1121,7 +1126,10 @@ export default function AutoDiscoveryPage() {
               aria-label="Filter by category"
               className="input w-auto py-1.5 text-xs"
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="ALL">All Categories</option>
               {(insights?.by_category ?? []).map((c) => (
@@ -1135,7 +1143,10 @@ export default function AutoDiscoveryPage() {
               aria-label="Filter by monetization"
               className="input w-auto py-1.5 text-xs"
               value={monetizationFilter}
-              onChange={(e) => setMonetizationFilter(e.target.value)}
+              onChange={(e) => {
+                setMonetizationFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="ALL">All Monetization</option>
               {(insights?.by_monetization ?? []).map((m) => (
@@ -1187,7 +1198,12 @@ export default function AutoDiscoveryPage() {
                   </td>
                 </tr>
               ) : (
-                filteredSites.map((site) => (
+                filteredSites
+                  .slice(
+                    (Math.min(currentPage, Math.max(1, Math.ceil(filteredSites.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                    Math.min(currentPage, Math.max(1, Math.ceil(filteredSites.length / PAGE_SIZE))) * PAGE_SIZE
+                  )
+                  .map((site) => (
                   <tr key={site.website_id}>
                     <td className="font-semibold text-slate-900">
                       <div>{site.domain}</div>
@@ -1256,6 +1272,43 @@ export default function AutoDiscoveryPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls (20 per page) */}
+        {filteredSites.length > PAGE_SIZE && (() => {
+          const totalPages = Math.max(1, Math.ceil(filteredSites.length / PAGE_SIZE));
+          const safePage = Math.min(currentPage, totalPages);
+          const startIdx = (safePage - 1) * PAGE_SIZE + 1;
+          const endIdx = Math.min(safePage * PAGE_SIZE, filteredSites.length);
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-[12.5px] text-slate-600">
+              <div>
+                Showing <span className="font-semibold text-slate-900">{startIdx}–{endIdx}</span> of{" "}
+                <span className="font-semibold text-slate-900">{filteredSites.length}</span> websites
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="button-secondary min-h-0 px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="px-2 font-semibold text-slate-800">
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="button-secondary min-h-0 px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </section>
     </div>
   );
