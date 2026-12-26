@@ -107,8 +107,21 @@ export default function AutoDiscoveryPage() {
   });
 
   const insightsQuery = useQuery({
-    queryKey: ["auto-discovery-insights"],
-    queryFn: endpoints.autoDiscoveryInsights,
+    queryKey: [
+      "auto-discovery-insights",
+      currentPage,
+      searchTerm,
+      categoryFilter,
+      monetizationFilter,
+    ],
+    queryFn: () =>
+      endpoints.autoDiscoveryInsights({
+        page: currentPage,
+        limit: PAGE_SIZE,
+        search: searchTerm,
+        category: categoryFilter,
+        monetization: monetizationFilter,
+      }),
     refetchInterval: 15000,
   });
 
@@ -1198,12 +1211,7 @@ export default function AutoDiscoveryPage() {
                   </td>
                 </tr>
               ) : (
-                filteredSites
-                  .slice(
-                    (Math.min(currentPage, Math.max(1, Math.ceil(filteredSites.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
-                    Math.min(currentPage, Math.max(1, Math.ceil(filteredSites.length / PAGE_SIZE))) * PAGE_SIZE
-                  )
-                  .map((site) => (
+                filteredSites.map((site) => (
                   <tr key={site.website_id}>
                     <td className="font-semibold text-slate-900">
                       <div>{site.domain}</div>
@@ -1273,17 +1281,19 @@ export default function AutoDiscoveryPage() {
           </table>
         </div>
 
-        {/* Pagination Controls (20 per page) */}
-        {filteredSites.length > PAGE_SIZE && (() => {
-          const totalPages = Math.max(1, Math.ceil(filteredSites.length / PAGE_SIZE));
-          const safePage = Math.min(currentPage, totalPages);
+        {/* Server-Side Pagination Controls (20 per page) */}
+        {(() => {
+          const totalItems = insights?.pagination?.total ?? filteredSites.length;
+          const totalPages = insights?.pagination?.total_pages ?? Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+          const safePage = insights?.pagination?.page ?? Math.min(currentPage, totalPages);
+          if (totalItems <= PAGE_SIZE) return null;
           const startIdx = (safePage - 1) * PAGE_SIZE + 1;
-          const endIdx = Math.min(safePage * PAGE_SIZE, filteredSites.length);
+          const endIdx = Math.min(safePage * PAGE_SIZE, totalItems);
           return (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 text-[12.5px] text-slate-600">
               <div>
                 Showing <span className="font-semibold text-slate-900">{startIdx}–{endIdx}</span> of{" "}
-                <span className="font-semibold text-slate-900">{filteredSites.length}</span> websites
+                <span className="font-semibold text-slate-900">{totalItems}</span> websites
               </div>
               <div className="flex items-center gap-2">
                 <button

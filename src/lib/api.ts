@@ -243,8 +243,22 @@ export const endpoints = {
       job_id?: number;
       message: string;
     }>("/auto-discovery/run-now"),
-  autoDiscoveryInsights: () =>
-    api.get<{
+  autoDiscoveryInsights: (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    category?: string;
+    monetization?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.limit) qs.set("limit", String(params.limit));
+    if (params?.search) qs.set("search", params.search);
+    if (params?.category && params.category !== "ALL") qs.set("category", params.category);
+    if (params?.monetization && params.monetization !== "ALL")
+      qs.set("monetization", params.monetization);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return api.get<{
       total_sites: number;
       most_popular_category: { name: string; count: number } | null;
       least_crowded_category: { name: string; count: number } | null;
@@ -282,7 +296,14 @@ export const endpoints = {
         recent_pages?: string[];
         live_snippets?: string[];
       }[];
-    }>("/auto-discovery/insights"),
+      pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        total_pages: number;
+      };
+    }>(`/auto-discovery/insights${suffix}`);
+  },
   monitoringDashboard: () =>
     api.get<{
       uptime_seconds: number;
