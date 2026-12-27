@@ -1306,8 +1306,8 @@ export default function AutoDiscoveryPage() {
                 <th>Domain Age</th>
                 <th>SEO Score</th>
                 <th>Est. DA</th>
-                <th>Search Rank</th>
-                <th>Est. Traffic</th>
+                <th>Tranco Rank</th>
+                <th>Tranco Rank Tier</th>
                 <th>Opportunity</th>
                 <th>Action</th>
               </tr>

@@ -32,6 +32,10 @@ const intelligenceNav = [
   { href: "/reports", label: "Reports", icon: FileText },
   { href: "/competitors", label: "Competitors", icon: BarChart2 },
   { href: "/auto-discovery", label: "Auto Discovery 24/7", icon: Sparkles },
+  { href: "/command-center", label: "Command Center", icon: LayoutGrid },
+  { href: "/intelligence", label: "Product & Evidence DB", icon: Database },
+  { href: "/opportunities", label: "Opportunity Explorer", icon: BarChart2 },
+  { href: "/blueprints", label: "Business Blueprints", icon: FileText },
   { href: "/agent", label: "AI Idea Agent", icon: Bot },
   { href: "/monitoring", label: "System Monitor", icon: ShieldAlert },
 ];
@@ -54,6 +58,10 @@ function getBreadcrumbLabel(pathname: string): string {
   if (pathname === "/competitors") return "Competitors";
   if (pathname === "/competitors/compare") return "Competitor comparison";
   if (pathname === "/auto-discovery") return "Auto Discovery 24/7";
+  if (pathname === "/command-center") return "Research Command Center";
+  if (pathname === "/intelligence") return "Product & Evidence Intelligence";
+  if (pathname === "/opportunities") return "Opportunity Explorer";
+  if (pathname === "/blueprints") return "Business Blueprints";
   if (pathname === "/agent") return "AI Idea Agent";
   if (pathname === "/monitoring") return "System Monitor";
   return "Overview";

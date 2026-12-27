@@ -315,6 +315,368 @@ export const endpoints = {
       skipped_existing: number;
       message: string;
     }>("/auto-discovery/backup/import", payload),
+  intelligenceSummary: () =>
+    api.get<{
+      companies: number;
+      products: number;
+      pricing_plans: number;
+      customer_segments: number;
+      evidence_sources: number;
+      research_claims: number;
+    }>("/intelligence/summary"),
+  intelligenceEnrichBatch: (payload: { offset?: number; limit?: number }) =>
+    api.post<{
+      processed_in_batch: number;
+      errors_in_batch: number;
+      offset: number;
+      limit: number;
+      next_offset: number | null;
+      total_websites: number;
+      has_more: boolean;
+      companies_created: number;
+      products_created: number;
+      pricing_plans_created: number;
+      segments_created: number;
+      evidence_created: number;
+      claims_created: number;
+    }>("/intelligence/enrich-batch", payload),
+  intelligenceCompanies: (page = 1, limit = 20, search = "") => {
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search.trim()) qs.set("search", search.trim());
+    return api.get<{
+      items: {
+        id: number;
+        name: string;
+        primary_domain: string | null;
+        canonical_website_url: string | null;
+        industry: string | null;
+        category: string | null;
+        confidence: number;
+        verification_status: string;
+        source_provenance: string | null;
+        last_observed_at: string | null;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/companies?${qs.toString()}`);
+  },
+  intelligenceProducts: (page = 1, limit = 20, search = "") => {
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search.trim()) qs.set("search", search.trim());
+    return api.get<{
+      items: {
+        id: number;
+        company_id: number | null;
+        primary_website_id: number | null;
+        name: string;
+        description: string | null;
+        category: string | null;
+        industry: string | null;
+        monetization_model: string | null;
+        features: string[];
+        technologies: string[];
+        confidence: number;
+        verification_status: string;
+        last_observed_at: string | null;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/products?${qs.toString()}`);
+  },
+  intelligencePricingPlans: (page = 1, limit = 20) =>
+    api.get<{
+      items: {
+        id: number;
+        product_id: number;
+        product_name: string;
+        plan_name: string;
+        price_text: string;
+        normalized_price: number | null;
+        currency: string | null;
+        billing_cycle: string | null;
+        is_free_plan: boolean | null;
+        has_free_trial: boolean | null;
+        source_url: string | null;
+        is_current: boolean;
+        confidence: number;
+        verification_status: string;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/pricing-plans?page=${page}&limit=${limit}`),
+  intelligenceEvidence: (page = 1, limit = 20) =>
+    api.get<{
+      items: {
+        id: number;
+        source_url: string | null;
+        source_type: string;
+        source_name: string;
+        raw_excerpt: string;
+        sanitized_excerpt: string;
+        contains_untrusted_instructions: boolean;
+        collected_at: string | null;
+        reliability_score: number;
+        verification_status: string;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/evidence?page=${page}&limit=${limit}`),
+  intelligenceClaims: (page = 1, limit = 20) =>
+    api.get<{
+      items: {
+        id: number;
+        claim_key: string;
+        claim_text: string;
+        classification: string;
+        confidence: number;
+        supporting_summary: string | null;
+        contradicting_summary: string | null;
+        first_recorded_at: string | null;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/claims?page=${page}&limit=${limit}`),
+  intelligenceDiscoverPainPoints: (payload: {
+    topic: string;
+    industry?: string;
+    opportunity_size_hint?: string;
+  }) =>
+    api.post<{
+      topic: string;
+      collected_feedback: number;
+      new_pain_points: number;
+      errors: string[];
+    }>("/intelligence/pain-points/discover", payload),
+  intelligencePainPoints: (page = 1, limit = 20, size = "ALL") =>
+    api.get<{
+      items: {
+        id: number;
+        problem_description: string;
+        category: string;
+        industry: string | null;
+        opportunity_size_hint: string;
+        mention_count: number;
+        estimated_unique_sources: number;
+        severity: string;
+        confidence: number;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/pain-points?page=${page}&limit=${limit}&size=${size}`),
+  intelligenceCollectDemand: (payload: {
+    topic: string;
+    industry?: string;
+    opportunity_size?: string;
+  }) =>
+    api.post<{
+      topic: string;
+      signals_recorded: number;
+      errors: string[];
+    }>("/intelligence/demand/collect", payload),
+  intelligenceDemandSignals: (page = 1, limit = 20, size = "ALL") =>
+    api.get<{
+      items: {
+        id: number;
+        topic: string;
+        industry: string | null;
+        opportunity_size: string;
+        signal_type: string;
+        data_nature: string;
+        source_name: string;
+        metric_label: string;
+        metric_value_text: string;
+        limitations: string;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/intelligence/demand?page=${page}&limit=${limit}&size=${size}`),
+  opportunitiesDiscover: (limit = 25) =>
+    api.post<{
+      pain_points_scanned: number;
+      opportunities_created: number;
+      opportunities_updated: number;
+    }>("/opportunities/discover", { limit }),
+  opportunitiesList: (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    size?: string;
+    complexity?: string;
+  }) => {
+    const qs = new URLSearchParams({
+      page: String(params?.page ?? 1),
+      limit: String(params?.limit ?? 20),
+    });
+    if (params?.search?.trim()) qs.set("search", params.search.trim());
+    if (params?.size && params.size !== "ALL") qs.set("size", params.size);
+    if (params?.complexity && params.complexity !== "ALL") qs.set("complexity", params.complexity);
+    return api.get<{
+      items: {
+        id: number;
+        name: string;
+        description: string;
+        industry: string;
+        category: string | null;
+        opportunity_size: string;
+        business_model: string;
+        initial_investment_range: string;
+        development_complexity: string;
+        solo_founder_feasible: boolean | null;
+        status: string;
+        confidence: number;
+        latest_score: number | null;
+        max_evaluated_score: number | null;
+        evidence_completeness: number;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/opportunities?${qs.toString()}`);
+  },
+  opportunityDetail: (id: number) =>
+    api.get<{
+      id: number;
+      name: string;
+      description: string;
+      industry: string;
+      problem_statement: string;
+      proposed_solution: string;
+      opportunity_size: string;
+      business_model: string;
+      initial_investment_range: string;
+      development_complexity: string;
+      solo_founder_feasible: boolean | null;
+      estimated_effort: string;
+      revenue_potential_notes: string;
+      risks_and_unknowns: string[];
+      confidence: number;
+      latest_evaluation: {
+        algorithm_version: string;
+        total_score: number | null;
+        max_evaluated_score: number;
+        max_possible_score: number;
+        evidence_confidence: number;
+        evidence_completeness: number;
+        missing_evidence: string[];
+        negative_evidence: string[];
+        summary_explanation: string;
+        criteria: {
+          criterion_key: string;
+          score: number | null;
+          max_score: number;
+          is_unknown: boolean;
+          explanation: string;
+          missing_information: string | null;
+          confidence: number;
+        }[];
+      } | null;
+      evidence_sources: {
+        id: number;
+        source_name: string;
+        source_url: string | null;
+        sanitized_excerpt: string;
+        verification_status: string;
+      }[];
+    }>(`/opportunities/${id}`),
+  opportunityEvaluate: (id: number) =>
+    api.post<Record<string, unknown>>(`/opportunities/${id}/evaluate`, {}),
+  validationLabGeneratePlan: (opportunityId: number) =>
+    api.post<{
+      opportunity_id: number;
+      opportunity_status: string;
+      experiments_created: number;
+      is_hypothetical_plan: boolean;
+    }>(`/validation-lab/opportunities/${opportunityId}/plan`, {}),
+  validationLabExperiments: (opportunityId?: number, page = 1, limit = 20) => {
+    const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (opportunityId) qs.set("opportunity_id", String(opportunityId));
+    return api.get<{
+      items: {
+        id: number;
+        opportunity_id: number;
+        experiment_type: string;
+        title: string;
+        hypothesis: string;
+        success_criteria: string;
+        failure_criteria: string;
+        timeline_days: number;
+        status: string;
+        is_hypothetical_plan: boolean;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/validation-lab/experiments?${qs.toString()}`);
+  },
+  validationLabAnalysis: (opportunityId: number) =>
+    api.get<{
+      opportunity_id: number;
+      planned_hypothetical_experiments: number;
+      completed_real_experiments: number;
+      problem_confirmed: boolean | null;
+      willingness_to_pay_confirmed: boolean | null;
+      key_objections: string[];
+      contradicting_evidence: string[];
+      verdict: string;
+      summary: string;
+    }>(`/validation-lab/opportunities/${opportunityId}/analysis`),
+  commandCenterMetrics: () =>
+    api.get<{
+      websites: number;
+      crawled_pages: number;
+      companies: number;
+      products: number;
+      pricing_plans: number;
+      pain_points: number;
+      competitor_relationships: number;
+      demand_signals: number;
+      opportunities_total: number;
+      opportunities_validating: number;
+      opportunities_validated: number;
+      active_experiments: number;
+      generated_blueprints: number;
+      evidence_sources: number;
+      research_claims: number;
+    }>("/intelligence/command-center"),
+  blueprintsList: (page = 1, limit = 20) =>
+    api.get<{
+      items: {
+        id: number;
+        opportunity_id: number;
+        title: string;
+        status: string;
+        version: number;
+        industry: string;
+        opportunity_size: string;
+        executive_summary: string;
+        updated_at: string | null;
+      }[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`/blueprints?page=${page}&limit=${limit}`),
+  blueprintGenerate: (opportunityId: number) =>
+    api.post<{ id: number; title: string; status: string; version: number }>(
+      `/blueprints/generate/${opportunityId}`,
+      {}
+    ),
+  blueprintDetail: (blueprintId: number) =>
+    api.get<{
+      id: number;
+      opportunity_id: number;
+      title: string;
+      status: string;
+      version: number;
+      industry: string;
+      opportunity_size: string;
+      executive_summary: string;
+      sections: Record<string, unknown>;
+      financial_assumptions: Record<string, unknown>;
+      missing_evidence: string[];
+      milestones: {
+        id: number;
+        horizon: string;
+        task: string;
+        priority: string;
+        estimated_effort: string;
+        expected_outcome: string;
+        success_criteria: string;
+        status: string;
+      }[];
+      versions: { version_number: number; change_note: string; created_at: string | null }[];
+    }>(`/blueprints/${blueprintId}`),
+  blueprintUpdateMilestone: (blueprintId: number, milestoneId: number, status: string) =>
+    api.patch<{ id: number; status: string }>(
+      `/blueprints/${blueprintId}/milestones/${milestoneId}`,
+      { status }
+    ),
   monitoringDashboard: () =>
     api.get<{
       uptime_seconds: number;
