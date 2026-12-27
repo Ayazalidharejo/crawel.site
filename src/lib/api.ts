@@ -304,6 +304,17 @@ export const endpoints = {
       };
     }>(`/auto-discovery/insights${suffix}`);
   },
+  autoDiscoveryBackupExport: () =>
+    api.get<Record<string, unknown>>("/auto-discovery/backup/export"),
+  autoDiscoveryBackupImport: (payload: {
+    websites: unknown[];
+    caches?: Record<string, unknown>;
+  }) =>
+    api.post<{
+      restored_websites: number;
+      skipped_existing: number;
+      message: string;
+    }>("/auto-discovery/backup/import", payload),
   monitoringDashboard: () =>
     api.get<{
       uptime_seconds: number;

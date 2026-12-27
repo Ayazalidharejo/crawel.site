@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Download, Loader2, Play, Power, RefreshCw, Search, SkipForward, Sparkles } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -61,7 +61,78 @@ export default function AutoDiscoveryPage() {
   } | null>(null);
   const [masterLoading, setMasterLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [weeklyAutoBackup, setWeeklyAutoBackup] = useState(false);
   const PAGE_SIZE = 20;
+
+  async function handleDownloadBackup(isAuto = false) {
+    setBackupBusy(true);
+    try {
+      const payload = await endpoints.autoDiscoveryBackupExport();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json;charset=utf-8;",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `get-idea-backup-${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("getidea_last_backup_at", String(Date.now()));
+      }
+      toast.success(
+        isAuto
+          ? "Weekly Auto-Backup automatically saved to your computer!"
+          : `Full backup downloaded (${String(payload.total_sites ?? 0)} sites + caches)!`
+      );
+    } catch (err) {
+      if (!isAuto) {
+        toast.error(err instanceof Error ? err.message : "Could not export backup.");
+      }
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function handleRestoreBackupFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBackupBusy(true);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { websites?: unknown[]; caches?: Record<string, unknown> };
+      if (!Array.isArray(parsed.websites)) {
+        throw new Error("Invalid backup file format.");
+      }
+      const res = await endpoints.autoDiscoveryBackupImport({
+        websites: parsed.websites,
+        caches: parsed.caches ?? {},
+      });
+      toast.success(res.message);
+      await queryClient.invalidateQueries({ queryKey: ["auto-discovery-insights"] });
+      await queryClient.invalidateQueries({ queryKey: ["websites"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not restore backup.");
+    } finally {
+      setBackupBusy(false);
+      e.target.value = "";
+    }
+  }
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem("getidea_weekly_auto_backup") === "true";
+    setWeeklyAutoBackup(saved);
+    if (saved) {
+      const last = Number(window.localStorage.getItem("getidea_last_backup_at") || "0");
+      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+      if (Date.now() - last >= SEVEN_DAYS_MS) {
+        void handleDownloadBackup(true);
+      }
+    }
+  }, []);
   const [masterIdea, setMasterIdea] = useState<{
     sites_analyzed: number;
     idea_name: string;
@@ -1176,6 +1247,50 @@ export default function AutoDiscoveryPage() {
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
+            </button>
+
+            <button
+              type="button"
+              disabled={backupBusy}
+              onClick={() => void handleDownloadBackup(false)}
+              className="button-primary min-h-0 py-1.5 text-xs"
+              title="Download full JSON backup (websites + caches) to your computer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {backupBusy ? "Saving…" : "Backup JSON"}
+            </button>
+
+            <label className="button-secondary min-h-0 cursor-pointer py-1.5 text-xs">
+              Restore JSON
+              <input
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={(e) => void handleRestoreBackupFile(e)}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !weeklyAutoBackup;
+                setWeeklyAutoBackup(next);
+                if (typeof window !== "undefined") {
+                  window.localStorage.setItem("getidea_weekly_auto_backup", String(next));
+                }
+                toast.success(
+                  next
+                    ? "Weekly Auto-Backup ON: har 7 din baad backup khud download hoga."
+                    : "Weekly Auto-Backup OFF."
+                );
+              }}
+              className={`min-h-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                weeklyAutoBackup
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              Weekly Auto: {weeklyAutoBackup ? "ON" : "OFF"}
             </button>
           </div>
         </div>
