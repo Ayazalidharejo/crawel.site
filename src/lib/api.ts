@@ -10,7 +10,7 @@ import type {
 } from "@/lib/types";
 
 const DEFAULT_LOCAL_API_BASE = "http://127.0.0.1:5005/api/v1";
-const DEFAULT_LIVE_API_BASE = "https://srv1085013.tail8f9428.ts.net/api/v1";
+const DEFAULT_LIVE_API_BASE = "https://srv1085013.tail8f9428.ts.net:8443/api/v1";
 
 function normalizeApiBaseUrl(raw?: string): string {
   const cleaned = (raw ?? "").trim().replace(/\/+$/, "");
