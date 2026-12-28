@@ -211,24 +211,9 @@ export default function AutoDiscoveryPage() {
   const websites = websitesQuery.data?.items ?? [];
 
   const liveJobsQuery = useQuery({
-    queryKey: ["auto-discovery-live-jobs", websites.map((w) => w.id).join(",")],
-    enabled: websites.length > 0,
-    refetchInterval: 6000,
-    queryFn: async () => {
-      const results = await Promise.all(
-        websites.slice(0, 15).map(async (w) => {
-          try {
-            const res = await endpoints.jobs(w.id, 1, 5);
-            return res.items.map((j) => ({ ...j, domain: w.domain }));
-          } catch {
-            return [];
-          }
-        })
-      );
-      return results
-        .flat()
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    },
+    queryKey: ["auto-discovery-live-jobs"],
+    refetchInterval: 5000,
+    queryFn: endpoints.autoDiscoveryLiveJobs,
   });
 
   const liveJobs: (Job & { domain: string })[] = liveJobsQuery.data ?? [];

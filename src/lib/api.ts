@@ -304,6 +304,8 @@ export const endpoints = {
       };
     }>(`/auto-discovery/insights${suffix}`);
   },
+  autoDiscoveryLiveJobs: () =>
+    api.get<(Job & { domain: string })[]>("/auto-discovery/live-jobs"),
   autoDiscoveryBackupExport: () =>
     api.get<Record<string, unknown>>("/auto-discovery/backup/export"),
   autoDiscoveryBackupImport: (payload: {
